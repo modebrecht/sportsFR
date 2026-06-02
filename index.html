@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FAIRE OU JOUER ? 🇫🇷</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts (Poppins for that friendly, Gen-Z educational look) -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Canvas Confetti for celebration effects -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden; /* Prevent scrolling */
+            touch-action: none; /* Prevent pull-to-refresh and swipe navigation */
+            background: linear-gradient(135deg, #4f46e5 0%, #9333ea 50%, #ec4899 100%);
+            background-size: 200% 200%;
+            animation: gradientMove 10s ease infinite;
+            color: white;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Animated Background Gradients */
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Floating Background Particles */
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 20s infinite linear;
+            pointer-events: none;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(0) rotate(0deg); opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateY(-20vh) scale(1.5) rotate(360deg); opacity: 0; }
+        }
+
+        /* Glassmorphism Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15), inset 0 0 0 1px rgba(255,255,255,0.5);
+            color: #1e293b;
+            will-change: transform;
+            cursor: grab;
+        }
+        
+        .glass-card:active {
+            cursor: grabbing;
+        }
+
+        /* 3D Emoji Effect */
+        .emoji-3d {
+            text-shadow: 0 10px 20px rgba(0,0,0,0.15), 
+                         0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            20%, 60% { transform: translateX(-12px) rotate(-3deg); }
+            40%, 80% { transform: translateX(12px) rotate(3deg); }
+        }
+
+        .animate-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            40% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-pop {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Custom Arrow Animations for Instructions */
+        @keyframes bounceLeft {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-5px); }
+        }
+        @keyframes bounceRight {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
+        }
+        .animate-bounce-left { animation: bounceLeft 1.5s infinite; }
+        .animate-bounce-right { animation: bounceRight 1.5s infinite; }
+
+        /* Glow effects for feedback */
+        .glow-red { box-shadow: 0 0 40px rgba(239, 68, 68, 0.6), inset 0 0 20px rgba(239, 68, 68, 0.3) !important; border-color: #ef4444 !important;}
+        .glow-green { box-shadow: 0 0 40px rgba(34, 197, 94, 0.6), inset 0 0 20px rgba(34, 197, 94, 0.3) !important; border-color: #22c55e !important;}
+
+        /* Flash background overlay */
+        #flash-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 40;
+        }
+        .flash-red { background-color: rgba(239, 68, 68, 0.3); opacity: 1 !important; }
+        .flash-green { background-color: rgba(34, 197, 94, 0.2); opacity: 1 !important; }
+
+        /* Swipe Hints */
+        .hint {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2rem;
+            font-weight: 800;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #hint-left { left: 1rem; color: rgba(255,255,255,0.8); text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        #hint-right { right: 1rem; color: rgba(255,255,255,0.8); text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+
+        .hidden-game-ui { display: none !important; }
+    </style>
+</head>
+<body class="w-full h-screen flex flex-col items-center justify-center relative">
+
+    <!-- Flash Overlay for visual feedback -->
+    <div id="flash-overlay"></div>
+
+    <!-- Background Particles Container -->
+    <div id="particles" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <!-- Header / Progress Area -->
+    <header id="game-header" class="absolute top-0 left-0 w-full p-4 md:p-6 z-20 flex justify-between items-center max-w-2xl mx-auto right-0 hidden-game-ui">
+        <!-- Progress Bar -->
+        <div class="glass rounded-full h-6 flex-1 mx-4 relative overflow-hidden flex items-center p-1">
+            <div id="progress-bar" class="bg-gradient-to-r from-green-400 to-emerald-500 h-full rounded-full w-0 transition-all duration-500 ease-out relative">
+                <div class="absolute inset-0 bg-white/30 animate-pulse rounded-full"></div>
+            </div>
+        </div>
+        
+        <!-- Score -->
+        <div class="glass px-4 py-2 rounded-2xl flex items-center gap-2 font-bold text-xl md:text-2xl shadow-lg">
+            <span class="text-yellow-400 drop-shadow-md text-2xl">⭐</span>
+            <span id="score">0</span>
+        </div>
+    </header>
+
+    <!-- Start Screen (Level Selection) -->
+    <div id="start-screen" class="absolute inset-0 z-50 glass backdrop-blur-3xl flex flex-col items-center justify-center p-4">
+        <div class="bg-white/95 backdrop-blur-xl p-8 rounded-[3rem] shadow-2xl flex flex-col items-center text-center max-w-sm w-full animate-pop border border-white/40">
+            <div class="text-6xl mb-4 emoji-3d">🇫🇷</div>
+            <h1 class="text-4xl font-black mb-2 text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 leading-tight">FAIRE <br>ou<br> JOUER ?</h1>
+            <p class="text-sm text-slate-500 font-semibold mb-6">Choisis ton niveau !</p>
+            
+            <div class="w-full flex flex-col gap-3" id="level-buttons-container">
+                <!-- Buttons are generated dynamically by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Game Area -->
+    <main class="relative w-full max-w-sm md:max-w-md h-[60vh] flex items-center justify-center z-20 mt-10 hidden-game-ui" id="game-area">
+        
+        <!-- Background Hints -->
+        <div id="hint-left" class="hint flex flex-col items-center">
+            <span>⬅️</span>
+            <span class="text-xl mt-2 tracking-widest bg-white/20 px-3 py-1 rounded-xl backdrop-blur-sm">FAIRE</span>
+        </div>
+        <div id="hint-right" class="hint flex flex-col items-center">
+            <span>➡️</span>
+            <span class="text-xl mt-2 tracking-widest bg-white/20 px-3 py-1 rounded-xl backdrop-blur-sm">JOUER</span>
+        </div>
+
+        <!-- The Draggable Card -->
+        <div id="card" class="glass-card absolute w-[85%] aspect-[3/4] rounded-[3rem] flex flex-col items-center justify-center p-6 shadow-2xl select-none touch-none">
+            <!-- Dynamic Content goes here -->
+            <div class="w-full h-full border-4 border-dashed border-slate-200/50 rounded-[2.5rem] flex flex-col items-center justify-center relative">
+                <div id="card-emoji" class="text-[100px] md:text-[140px] leading-none emoji-3d mb-6 transition-transform duration-300 hover:scale-110">
+                    <!-- Emoji -->
+                </div>
+                <div id="card-text" class="text-3xl md:text-4xl font-extrabold text-slate-800 text-center tracking-tight">
+                    <!-- Text -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom Instruction (Redesigned for high visibility) -->
+    <div id="instruction" class="absolute bottom-6 md:bottom-8 w-[92%] max-w-sm md:max-w-md z-30 left-1/2 -translate-x-1/2 hidden-game-ui">
+        <div class="bg-slate-900/90 backdrop-blur-md rounded-[2rem] p-2 flex justify-between items-center shadow-[0_10px_40px_rgba(0,0,0,0.3)] border border-white/20">
+            <!-- Faire Side -->
+            <div class="flex flex-col items-center bg-white/10 rounded-[1.5rem] px-4 py-2 w-[45%]">
+                <span class="text-2xl md:text-3xl mb-1 animate-bounce-left">⬅️</span>
+                <span class="font-black text-pink-400 tracking-wider text-base md:text-lg">FAIRE</span>
+            </div>
+            
+            <!-- Jouer Side -->
+            <div class="flex flex-col items-center bg-white/10 rounded-[1.5rem] px-4 py-2 w-[45%]">
+                <span class="text-2xl md:text-3xl mb-1 animate-bounce-right">➡️</span>
+                <span class="font-black text-blue-400 tracking-wider text-base md:text-lg">JOUER</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification (Bravo/Essaie encore) -->
+    <div id="toast" class="absolute top-24 z-50 px-8 py-4 rounded-full font-bold text-2xl shadow-2xl transition-all duration-300 opacity-0 pointer-events-none transform -translate-y-4 scale-90">
+        <!-- Toast content -->
+    </div>
+
+    <!-- End Screen (Hidden by default) -->
+    <div id="end-screen" class="absolute inset-0 z-50 glass backdrop-blur-3xl flex flex-col items-center justify-center p-6 hidden">
+        <div class="bg-white text-slate-800 p-8 md:p-12 rounded-[3rem] shadow-2xl flex flex-col items-center text-center max-w-sm w-full animate-pop">
+            <h1 class="text-5xl font-black mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-500">Excellent ! 🎉</h1>
+            <p class="text-lg text-slate-500 font-semibold mb-6" id="end-level-text">Niveau terminé</p>
+            
+            <div class="bg-slate-100 w-full p-6 rounded-3xl mb-8 border-2 border-slate-200">
+                <p class="text-sm text-slate-500 font-bold uppercase tracking-wider mb-2">Score Final</p>
+                <div class="flex items-center justify-center gap-3">
+                    <span class="text-4xl" id="end-star">⭐</span>
+                    <span id="final-score" class="text-6xl font-black text-slate-800">0/8</span>
+                </div>
+            </div>
+
+            <div class="w-full flex flex-col gap-3">
+                <button onclick="replayCurrentLevel()" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold text-xl py-4 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 transition-all active:scale-95">
+                    Rejouer 🔄
+                </button>
+                <button onclick="showMainMenu()" class="w-full bg-slate-200 text-slate-700 font-bold text-lg py-3 rounded-2xl hover:bg-slate-300 transition-all active:scale-95">
+                    Menu Principal 🏠
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Data organized by Levels
+        const levelData = [
+            // Level 1: Débutant (Basic Sports)
+            [
+                { emoji: "⚽", text: "au football", answer: "jouer" },
+                { emoji: "🏀", text: "au basket", answer: "jouer" },
+                { emoji: "🎾", text: "au tennis", answer: "jouer" },
+                { emoji: "🏊‍♂️", text: "de la natation", answer: "faire" },
+                { emoji: "🚴‍♂️", text: "du vélo", answer: "faire" },
+                { emoji: "🎿", text: "du ski", answer: "faire" },
+                { emoji: "🏐", text: "au volley", answer: "jouer" },
+                { emoji: "🏃‍♂️", text: "de l'athlétisme", answer: "faire" }
+            ],
+            // Level 2: Intermédiaire (More Sports & Simple Games)
+            [
+                { emoji: "🏓", text: "au ping-pong", answer: "jouer" },
+                { emoji: "🤸", text: "de la gymnastique", answer: "faire" },
+                { emoji: "🥋", text: "du judo", answer: "faire" },
+                { emoji: "♟️", text: "aux échecs", answer: "jouer" },
+                { emoji: "🎮", text: "aux jeux vidéo", answer: "jouer" },
+                { emoji: "⛸️", text: "du patinage", answer: "faire" },
+                { emoji: "🥊", text: "de la boxe", answer: "faire" },
+                { emoji: "🏉", text: "au rugby", answer: "jouer" }
+            ],
+            // Level 3: Avancé (Instruments & Specific Activities)
+            [
+                { emoji: "🎸", text: "de la guitare", answer: "jouer" },
+                { emoji: "🎹", text: "du piano", answer: "jouer" },
+                { emoji: "🎻", text: "du violon", answer: "jouer" },
+                { emoji: "🧘", text: "du yoga", answer: "faire" },
+                { emoji: "🏇", text: "de l'équitation", answer: "faire" },
+                { emoji: "🧗", text: "de l'escalade", answer: "faire" },
+                { emoji: "🎺", text: "de la trompette", answer: "jouer" },
+                { emoji: "🩰", text: "de la danse", answer: "faire" }
+            ],
+            // Level 4: Expert (Tricky combinations & diverse hobbies)
+            [
+                { emoji: "🥁", text: "de la batterie", answer: "jouer" },
+                { emoji: "🎭", text: "du théâtre", answer: "faire" },
+                { emoji: "🎷", text: "du saxophone", answer: "jouer" },
+                { emoji: "🃏", text: "aux cartes", answer: "jouer" },
+                { emoji: "🛹", text: "du skateboard", answer: "faire" },
+                { emoji: "🏄‍♂️", text: "du surf", answer: "faire" },
+                { emoji: "🎲", text: "aux jeux de société", answer: "jouer" },
+                { emoji: "🏕️", text: "du camping", answer: "faire" }
+            ],
+            // Level 5: Maître (Advanced vocabulary and exceptions)
+            [
+                { emoji: "🏋️", text: "de la musculation", answer: "faire" },
+                { emoji: "🎱", text: "au billard", answer: "jouer" },
+                { emoji: "🤺", text: "de l'escrime", answer: "faire" },
+                { emoji: "🪈", text: "de la flûte", answer: "jouer" },
+                { emoji: "⛵", text: "de la voile", answer: "faire" },
+                { emoji: "🎳", text: "au bowling", answer: "jouer" },
+                { emoji: "🎨", text: "de la peinture", answer: "faire" },
+                { emoji: "🪂", text: "du parachutisme", answer: "faire" }
+            ]
+        ];
+
+        // Level Config for the Menu
+        const levelConfig = [
+            { name: "Niveau 1", icon: "🌱", gradient: "from-green-400 to-emerald-500" },
+            { name: "Niveau 2", icon: "🚀", gradient: "from-blue-400 to-indigo-500" },
+            { name: "Niveau 3", icon: "🔥", gradient: "from-purple-400 to-fuchsia-500" },
+            { name: "Niveau 4", icon: "👑", gradient: "from-rose-500 to-pink-600" },
+            { name: "Niveau 5", icon: "🥷", gradient: "from-slate-700 to-black" }
+        ];
+
+        // State Variables
+        let currentLevelIndex = 0;
+        let currentQueue = [];
+        let score = 0;
+        let currentIndex = 0;
+        let totalQuestions = 0;
+        let hasGuessedWrongOnCurrent = false;
+        let toastTimeout = null;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const gameHeader = document.getElementById('game-header');
+        const gameArea = document.getElementById('game-area');
+        const instruction = document.getElementById('instruction');
+        
+        const card = document.getElementById('card');
+        const cardEmoji = document.getElementById('card-emoji');
+        const cardText = document.getElementById('card-text');
+        
+        const scoreEl = document.getElementById('score');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const endScreen = document.getElementById('end-screen');
+        const endStarEl = document.getElementById('end-star');
+        const finalScoreEl = document.getElementById('final-score');
+        const endLevelText = document.getElementById('end-level-text');
+        
+        const toast = document.getElementById('toast');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const hintLeft = document.getElementById('hint-left');
+        const hintRight = document.getElementById('hint-right');
+
+        // Drag Variables
+        let isDragging = false;
+        let startX = 0;
+        let currentX = 0;
+        const SWIPE_THRESHOLD = 100; // Pixels needed to trigger a choice
+
+        // --- PROGRESS SYSTEM (Local Storage) ---
+        // Returns 0 (not played), 1 (played, silver), 2 (perfect, gold)
+        function getLevelProgress(levelIndex) {
+            const saved = localStorage.getItem(`faireJouer_level_${levelIndex}`);
+            return saved ? parseInt(saved) : 0;
+        }
+
+        function saveLevelProgress(levelIndex, isPerfect) {
+            const currentStatus = getLevelProgress(levelIndex);
+            const newStatus = isPerfect ? 2 : 1;
+            
+            // Only update if the new status is better (e.g. from silver to gold)
+            if (newStatus > currentStatus) {
+                localStorage.setItem(`faireJouer_level_${levelIndex}`, newStatus);
+            }
+        }
+
+        function renderMainMenu() {
+            const container = document.getElementById('level-buttons-container');
+            container.innerHTML = ''; // Clear existing
+
+            levelConfig.forEach((config, index) => {
+                const status = getLevelProgress(index);
+                let starHtml = '';
+                
+                if (status === 2) {
+                    starHtml = `<span class="text-2xl drop-shadow-md ml-2" title="Parfait !">🏆</span>`; // Gold/Trophy
+                } else if (status === 1) {
+                    starHtml = `<span class="text-2xl drop-shadow-md ml-2 grayscale opacity-80" title="Terminé">🥈</span>`; // Silver
+                }
+
+                const button = document.createElement('button');
+                button.onclick = () => startLevel(index);
+                button.className = `w-full flex items-center justify-between bg-gradient-to-r ${config.gradient} text-white font-bold text-lg px-6 py-4 rounded-2xl shadow-md hover:scale-105 active:scale-95 transition-all`;
+                
+                button.innerHTML = `
+                    <div class="flex items-center">
+                        <span>${config.name}</span>
+                        ${starHtml}
+                    </div>
+                    <span class="text-2xl drop-shadow-md">${config.icon}</span>
+                `;
+                
+                container.appendChild(button);
+            });
+        }
+
+        function createParticles() {
+            const container = document.getElementById('particles');
+            container.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                const size = Math.random() * 40 + 10;
+                p.style.width = `${size}px`;
+                p.style.height = `${size}px`;
+                p.style.left = `${Math.random() * 100}vw`;
+                p.style.animationDuration = `${Math.random() * 10 + 10}s`;
+                p.style.animationDelay = `${Math.random() * 5}s`;
+                container.appendChild(p);
+            }
+        }
+
+        function showMainMenu() {
+            endScreen.classList.add('hidden');
+            gameHeader.classList.add('hidden-game-ui');
+            gameArea.classList.add('hidden-game-ui');
+            instruction.classList.add('hidden-game-ui');
+            
+            renderMainMenu(); // Re-render to show updated stars
+            startScreen.style.display = 'flex';
+        }
+
+        function startLevel(levelIndex) {
+            currentLevelIndex = levelIndex;
+            
+            // Hide Start Screen
+            startScreen.style.display = 'none';
+            endScreen.classList.add('hidden');
+            
+            // Show Game UI
+            gameHeader.classList.remove('hidden-game-ui');
+            gameArea.classList.remove('hidden-game-ui');
+            instruction.classList.remove('hidden-game-ui');
+
+            // Initialize Level Data
+            const selectedLevelData = levelData[levelIndex];
+            currentQueue = [...selectedLevelData].sort(() => Math.random() - 0.5);
+            totalQuestions = currentQueue.length;
+            currentIndex = 0;
+            score = 0;
+            
+            scoreEl.innerText = score;
+            createParticles();
+            updateProgress();
+            loadCard();
+        }
+        
+        function replayCurrentLevel() {
+            startLevel(currentLevelIndex);
+        }
+
+        function loadCard() {
+            if (currentIndex >= totalQuestions) {
+                endGame();
+                return;
+            }
+
+            const currentWord = currentQueue[currentIndex];
+            cardEmoji.innerText = currentWord.emoji;
+            cardText.innerText = currentWord.text;
+            hasGuessedWrongOnCurrent = false;
+
+            // Reset card position and styles
+            card.style.transition = 'none';
+            card.style.transform = 'translateX(0px) rotate(0deg)';
+            card.classList.remove('glow-red', 'glow-green', 'animate-shake');
+            
+            // Re-trigger entrance animation
+            card.style.animation = 'none';
+            card.offsetHeight; // trigger reflow
+            card.style.animation = null;
+            card.classList.add('animate-pop');
+
+            hintLeft.style.opacity = 0;
+            hintRight.style.opacity = 0;
+        }
+
+        function updateProgress() {
+            const percentage = (currentIndex / totalQuestions) * 100;
+            progressBar.style.width = `${percentage}%`;
+        }
+
+        function endGame() {
+            gameArea.classList.add('hidden-game-ui');
+            instruction.classList.add('hidden-game-ui');
+            
+            const isPerfect = score === totalQuestions;
+            saveLevelProgress(currentLevelIndex, isPerfect);
+
+            endScreen.classList.remove('hidden');
+            endLevelText.innerText = `Niveau ${currentLevelIndex + 1} terminé`;
+            finalScoreEl.innerText = `${score}/${totalQuestions}`;
+            
+            // Set Star in End Screen based on performance
+            if (isPerfect) {
+                endStarEl.innerText = '🏆';
+                endLevelText.innerText = 'Score Parfait !';
+            } else {
+                endStarEl.innerText = '🥈';
+            }
+            
+            // Huge confetti burst
+            const duration = 3000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#4f46e5', '#9333ea', '#ec4899', '#22c55e', '#eab308']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#4f46e5', '#9333ea', '#ec4899', '#22c55e', '#eab308']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function showToast(type) {
+            // Verhindert Bug beim schnellen Wischen (Timer zurücksetzen)
+            if (toastTimeout) clearTimeout(toastTimeout);
+            
+            // Basis-Klassen
+            toast.className = `absolute top-24 z-50 px-8 py-4 rounded-full font-black text-2xl shadow-2xl transition-all duration-300 pointer-events-none`;
+            
+            if (type === 'success') {
+                toast.innerHTML = '✅ Bravo !';
+                toast.classList.add('bg-green-500', 'text-white', 'border-4', 'border-green-400');
+            } else {
+                toast.innerHTML = '❌ Essaie encore !';
+                toast.classList.add('bg-red-500', 'text-white', 'border-4', 'border-red-400');
+            }
+
+            // Erzwingt das Neuladen der Styles (damit Transition triggert)
+            void toast.offsetWidth;
+
+            // Einblenden (Fade In & Slide Down)
+            toast.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+            toast.classList.remove('opacity-0', '-translate-y-4', 'scale-90');
+
+            // Ausblenden nach 1.5 Sekunden
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+                toast.classList.add('opacity-0', '-translate-y-4', 'scale-90');
+            }, 1500);
+        }
+
+        function vibrate() {
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100]); // Vibrate pattern for error
+            }
+        }
+
+        function handleAnswer(choice) {
+            const currentWord = currentQueue[currentIndex];
+            const isCorrect = choice === currentWord.answer;
+
+            if (isCorrect) {
+                // Correct Answer
+                if (!hasGuessedWrongOnCurrent) {
+                    score++;
+                    scoreEl.innerText = score;
+                }
+                
+                showToast('success');
+                flashOverlay.className = 'flash-green';
+                card.classList.add('glow-green');
+                
+                // Confetti specific to the card
+                const rect = card.getBoundingClientRect();
+                const x = (rect.left + rect.width / 2) / window.innerWidth;
+                const y = (rect.top + rect.height / 2) / window.innerHeight;
+                
+                confetti({
+                    particleCount: 80,
+                    spread: 70,
+                    origin: { x, y },
+                    colors: ['#22c55e', '#4ade80', '#ffffff']
+                });
+
+                // Animate card off screen in the direction of the swipe
+                card.style.transition = 'transform 0.5s ease-in-out, opacity 0.4s ease';
+                const offScreenX = choice === 'jouer' ? window.innerWidth : -window.innerWidth;
+                card.style.transform = `translateX(${offScreenX}px) rotate(${choice === 'jouer' ? 30 : -30}deg) scale(0.8)`;
+                card.style.opacity = '0';
+
+                setTimeout(() => {
+                    flashOverlay.className = '';
+                    currentIndex++;
+                    updateProgress();
+                    loadCard();
+                    card.style.opacity = '1';
+                }, 600);
+
+            } else {
+                // Wrong Answer
+                hasGuessedWrongOnCurrent = true;
+                showToast('error');
+                vibrate();
+                
+                flashOverlay.className = 'flash-red';
+                card.classList.add('glow-red');
+                card.classList.remove('animate-pop'); // Remove initial pop to allow shake
+                
+                // Snap back and shake
+                card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                card.style.transform = 'translateX(0px) rotate(0deg)';
+                
+                // Add shake animation class
+                setTimeout(() => card.classList.add('animate-shake'), 10); // Small delay to trigger reflow
+
+                setTimeout(() => {
+                    flashOverlay.className = '';
+                    card.classList.remove('glow-red', 'animate-shake');
+                }, 800);
+            }
+        }
+
+        // Pointer Events for robust cross-device drag (Mouse + Touch)
+        card.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            startX = e.clientX;
+            card.setPointerCapture(e.pointerId);
+            card.style.transition = 'none';
+            card.classList.remove('animate-pop', 'animate-shake', 'glow-red', 'glow-green');
+        });
+
+        card.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            
+            // Calculate delta
+            currentX = e.clientX - startX;
+            
+            // Add some resistance to the drag
+            const resistance = 0.8;
+            const actualX = currentX * resistance;
+            
+            // Rotate based on distance
+            const rotate = actualX * 0.05;
+            
+            card.style.transform = `translateX(${actualX}px) rotate(${rotate}deg)`;
+
+            // Show hints dynamically based on drag direction and distance
+            const opacityLevel = Math.min(Math.abs(actualX) / SWIPE_THRESHOLD, 1);
+            if (actualX > 0) {
+                hintRight.style.opacity = opacityLevel;
+                hintRight.style.transform = `translateY(-50%) scale(${1 + opacityLevel * 0.2})`;
+                hintLeft.style.opacity = 0;
+            } else {
+                hintLeft.style.opacity = opacityLevel;
+                hintLeft.style.transform = `translateY(-50%) scale(${1 + opacityLevel * 0.2})`;
+                hintRight.style.opacity = 0;
+            }
+        });
+
+        card.addEventListener('pointerup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            card.releasePointerCapture(e.pointerId);
+
+            // Reset hints
+            hintLeft.style.opacity = 0;
+            hintRight.style.opacity = 0;
+            hintLeft.style.transform = 'translateY(-50%) scale(1)';
+            hintRight.style.transform = 'translateY(-50%) scale(1)';
+
+            const resistance = 0.8;
+            const actualX = currentX * resistance;
+
+            if (actualX > SWIPE_THRESHOLD) {
+                // Swiped Right
+                handleAnswer('jouer');
+            } else if (actualX < -SWIPE_THRESHOLD) {
+                // Swiped Left
+                handleAnswer('faire');
+            } else {
+                // Didn't swipe far enough, snap back
+                card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                card.style.transform = 'translateX(0px) rotate(0deg)';
+            }
+            
+            currentX = 0;
+        });
+
+        // Initialize particles on load for the menu background
+        window.onload = () => {
+            createParticles();
+            renderMainMenu();
+        };
+
+    </script>
+</body>
+</html>
